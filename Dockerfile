@@ -6,13 +6,14 @@
 # TeamSpeak server, the start script, the nginx site and the PHP
 # configuration are unchanged; existing PHP configuration files are kept.
 #
-# Release: set PHP_FIXED_VERSION to the php8.2 version from the Debian LTS
-# advisory (release/build-on-builder.sh pin <version>). The build fails while
-# it is unset. A trial build passes today's bookworm version instead.
+# PHP_FIXED_VERSION is the bookworm-security php8.2 with the fixes from the
+# PHP security release of 21 October 2026 (CVE-2026-109618, CVE-2026-109619).
+# The build fails unless apt installs at least that version for every php8.2
+# package (release/build-on-builder.sh pin <version> changes it).
 
 FROM repo.cylo.net/teamspeak3@sha256:f3ee3ce8bade7a152a11c60ab1cbd736e9573cb7c9b5283791a646142885298c
 
-ARG PHP_FIXED_VERSION=unset
+ARG PHP_FIXED_VERSION=8.2.35-1~deb12u1
 
 RUN set -eu; \
     case "$PHP_FIXED_VERSION" in \

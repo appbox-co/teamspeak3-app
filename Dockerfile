@@ -1,29 +1,35 @@
-FROM debian:jessie
+# TeamSpeak 3 Server 3.13.7-2: the deployed image
+# (repo.cylo.net/teamspeak3:latest, Debian 12, php8.2 8.2.29-1~deb12u1) with
+# only Debian's php8.2 packages upgraded to the security release.
+#
+# PHP serves only the bundled ts3web panel (nginx -> php-fpm8.2). The
+# TeamSpeak server, the start script, the nginx site and the PHP
+# configuration are unchanged; existing PHP configuration files are kept.
+#
+# Release: set PHP_FIXED_VERSION to the php8.2 version from the Debian LTS
+# advisory (release/build-on-builder.sh pin <version>). The build fails while
+# it is unset. A trial build passes today's bookworm version instead.
 
-MAINTAINER aheil
+FROM repo.cylo.net/teamspeak3@sha256:f3ee3ce8bade7a152a11c60ab1cbd736e9573cb7c9b5283791a646142885298c
 
-ENV SERVERADMIN_PASSWORD Letmein123
-ENV TS_VERSION 3.9.1
-ENV LANG C.UTF-8
-ENV VOICE_PORT 10001
-ENV QUERY_PORT 10002
-ENV FILE_PORT 10003
+ARG PHP_FIXED_VERSION=unset
 
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get -y install bzip2 wget ca-certificates netcat curl nginx php5-fpm git supervisor nano \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd -M -s /bin/false --uid 1000 teamspeak3
-
-COPY start-teamspeak3.sh /start-teamspeak3
-RUN chmod +x /start-teamspeak3
-ADD default.conf /default.conf
-
-RUN groupmod -g 9999 nogroup
-RUN usermod -g 9999 nobody
-RUN usermod -u 9999 nobody
-RUN usermod -g 9999 sync
-
-#EXPOSE 9987/udp 10011 30033
-
-CMD ["/start-teamspeak3"]
-
+RUN set -eu; \
+    case "$PHP_FIXED_VERSION" in \
+        [0-9]*) ;; \
+        *) echo "PHP_FIXED_VERSION is not set; pin the fixed php8.2 version" >&2; exit 1 ;; \
+    esac; \
+    apt-get update; \
+    php_packages=$(dpkg-query -W -f='${db:Status-Abbrev}|${binary:Package}|${source:Package}\n' \
+        | awk -F'|' '$1 ~ /^ii/ && $3 == "php8.2" {print $2}'); \
+    [ -n "$php_packages" ]; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade \
+        -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold $php_packages; \
+    for package in $php_packages; do \
+        installed=$(dpkg-query -W -f='${Version}' "$package"); \
+        dpkg --compare-versions "$installed" ge "$PHP_FIXED_VERSION" \
+            || { echo "$package $installed is older than $PHP_FIXED_VERSION" >&2; exit 1; }; \
+    done; \
+    php-fpm8.2 -t; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*

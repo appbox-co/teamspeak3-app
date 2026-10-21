@@ -2,6 +2,9 @@
 
 export LD_LIBRARY_PATH=".:/data:/data/redist"
 
+mkdir -p /run/php/
+chown -R teamspeak3:teamspeak3 /run/php/
+
 if [ ! -f /app/ts_installed ]; then
 
     mkdir /data
@@ -23,7 +26,7 @@ if [ ! -f /app/ts_installed ]; then
 
     if [ "$download" -eq 1 ]; then
       echo "Downloading ${TARFILE} ..."
-      wget -q https://files.teamspeak-services.com/releases/server/${TS_VERSION}/${TARFILE} \
+      wget -q --no-check-certificate https://files.teamspeak-services.com/releases/server/${TS_VERSION}/${TARFILE} \
       && tar -j -x -f ${TARFILE} --strip-components=1 \
       && rm -f ${TARFILE} \
       && echo $TS_VERSION >version
@@ -49,7 +52,7 @@ if [ ! -f /app/ts_installed ]; then
     chown -R teamspeak3:teamspeak3 /data
     chown -R teamspeak3:teamspeak3 /app
 
-cat << EOF >> /data/ts3server.ini
+cat << EOF > /data/ts3server.ini
 machine_id=
 default_voice_port=${VOICE_PORT}
 voice_ip=
@@ -128,7 +131,7 @@ if(!defined("SECURECHECK")) {die(\$lang['error_file_alone']);}
 EOF
 
 # Install Nginx Supervisor Config
-cat << EOF >> /etc/supervisor/conf.d/nginx.conf
+cat << EOF > /etc/supervisor/conf.d/nginx.conf
 [program:nginx]
 command=/usr/sbin/nginx -g "daemon off;"
 autostart=true
@@ -143,9 +146,9 @@ stderr_logfile_maxbytes=0
 EOF
 
 # Install PHP-FPM Supervisor Config
-cat << EOF >> /etc/supervisor/conf.d/phpfpm.conf
+cat << EOF > /etc/supervisor/conf.d/phpfpm.conf
 [program:php-fpm]
-command = /usr/sbin/php5-fpm --nodaemonize
+command = /usr/sbin/php-fpm8.2 --nodaemonize
 autostart=true
 autorestart=true
 priority=5
@@ -156,7 +159,7 @@ stderr_logfile_maxbytes=0
 EOF
 
 # Install PHP-FPM Supervisor Config
-cat << EOF >> /etc/supervisor/conf.d/teamspeak3.conf
+cat << EOF > /etc/supervisor/conf.d/teamspeak3.conf
 [program:ts3server]
 command = /runts.sh
 autostart=true
@@ -168,7 +171,7 @@ stderr_logfile=/dev/stderr
 stderr_logfile_maxbytes=0
 EOF
 
-cat << EOF >> /runts.sh
+cat << EOF > /runts.sh
 #!/bin/bash
 export LD_LIBRARY_PATH=".:/data:/data/redist"
 cd /data

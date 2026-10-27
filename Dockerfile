@@ -1,36 +1,18 @@
-# TeamSpeak 3 Server 3.13.7-2: the deployed image
-# (repo.cylo.net/teamspeak3:latest, Debian 12, php8.2 8.2.29-1~deb12u1) with
-# only Debian's php8.2 packages upgraded to the security release.
+# TeamSpeak 3 Server 3.13.7-3: the released 3.13.7-2 image with a new start
+# script and no built-in ServerQuery admin password.
 #
-# PHP serves only the bundled ts3web panel (nginx -> php-fpm8.2). The
-# TeamSpeak server, the start script, the nginx site and the PHP
-# configuration are unchanged; existing PHP configuration files are kept.
+# 3.13.7-2 (repo.cylo.net/teamspeak3:3.13.7-2) is the deployed 3.13.7 image
+# with Debian's php8.2 security update; this branch's history up to commit
+# b6ce9b9 holds its Dockerfile and release checks. Everything in it is kept
+# as it is: the TeamSpeak server, PHP, nginx, the nginx site and the panel.
 #
-# PHP_FIXED_VERSION is the bookworm-security php8.2 with the fixes from the
-# PHP security release of 21 October 2026 (CVE-2026-109618, CVE-2026-109619).
-# The build fails unless apt installs at least that version for every php8.2
-# package (release/build-on-builder.sh pin <version> changes it).
+# The base image sets SERVERADMIN_PASSWORD=Letmein123, which the old start
+# script used whenever the variable was missing. Appbox always passes the
+# Admin Password from the install form; the variable is now empty unless that
+# happens, and start-teamspeak3 refuses to set the server up without it.
 
-FROM repo.cylo.net/teamspeak3@sha256:f3ee3ce8bade7a152a11c60ab1cbd736e9573cb7c9b5283791a646142885298c
+FROM repo.cylo.net/teamspeak3@sha256:890ddb400d21e9aa5b6d01f997194a1d9ce1e39ced865af02c7df5eed5270f92
 
-ARG PHP_FIXED_VERSION=8.2.35-1~deb12u1
+ENV SERVERADMIN_PASSWORD=
 
-RUN set -eu; \
-    case "$PHP_FIXED_VERSION" in \
-        [0-9]*) ;; \
-        *) echo "PHP_FIXED_VERSION is not set; pin the fixed php8.2 version" >&2; exit 1 ;; \
-    esac; \
-    apt-get update; \
-    php_packages=$(dpkg-query -W -f='${db:Status-Abbrev}|${binary:Package}|${source:Package}\n' \
-        | awk -F'|' '$1 ~ /^ii/ && $3 == "php8.2" {print $2}'); \
-    [ -n "$php_packages" ]; \
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade \
-        -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold $php_packages; \
-    for package in $php_packages; do \
-        installed=$(dpkg-query -W -f='${Version}' "$package"); \
-        dpkg --compare-versions "$installed" ge "$PHP_FIXED_VERSION" \
-            || { echo "$package $installed is older than $PHP_FIXED_VERSION" >&2; exit 1; }; \
-    done; \
-    php-fpm8.2 -t; \
-    apt-get clean; \
-    rm -rf /var/lib/apt/lists/*
+COPY --chmod=755 start-teamspeak3.sh /start-teamspeak3

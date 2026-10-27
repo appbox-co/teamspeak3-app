@@ -7,6 +7,14 @@ chown -R teamspeak3:teamspeak3 /run/php/
 
 if [ ! -f /app/ts_installed ]; then
 
+    # The ServerQuery admin password comes from the Admin Password install
+    # field. The image has no built-in default, so refuse to set the server
+    # up without one (and do not report the install as finished).
+    if [ -z "${SERVERADMIN_PASSWORD:-}" ]; then
+      echo "SERVERADMIN_PASSWORD is empty; refusing to start TeamSpeak without a ServerQuery admin password." >&2
+      exit 1
+    fi
+
     mkdir /data
     mkdir /app
 
@@ -41,9 +49,7 @@ if [ ! -f /app/ts_installed ]; then
 
     #TODO: Escape passwords so they can contain '.
 
-    if [ -n "$SERVERADMIN_PASSWORD" ]; then
-      TS3ARGS="$TS3ARGS serveradmin_password=$SERVERADMIN_PASSWORD"
-    fi
+    TS3ARGS="$TS3ARGS serveradmin_password=$SERVERADMIN_PASSWORD"
 
     touch /data/.ts3server_license_accepted
 
@@ -84,7 +90,10 @@ query_ssh_rsa_host_key=ssh_host_rsa_key
 query_timeout=300
 EOF
 
-    exec su -c "./ts3server license_accepted=1 inifile=ts3server.ini $TS3ARGS > /data/tsoutput" -s /bin/sh teamspeak3 &
+    # When it creates the database, ts3server prints the serveradmin password
+    # and API key on stderr, which is the container log. Hide both values.
+    exec su -c "./ts3server license_accepted=1 inifile=ts3server.ini $TS3ARGS > /data/tsoutput" -s /bin/sh teamspeak3 \
+      2> >(sed -u -E 's/(password|apikey)= "[^"]*"/\1= "(hidden)"/' >&2) &
 
 #    while ! nc -z localhost ${QUERY_PORT}; do
 #      echo "Sleeping for 1 second whilst we wait for it to come online..."

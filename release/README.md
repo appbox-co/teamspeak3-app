@@ -1,4 +1,20 @@
-# Releasing teamspeak3 3.13.7-2
+# Releasing teamspeak3 3.13.7-3
+
+3.13.7-3 is the released 3.13.7-2 image (`repo.cylo.net/teamspeak3@sha256:890ddb40...`)
+plus one layer: the start script from this commit and an empty
+`SERVERADMIN_PASSWORD` in place of the old `Letmein123` default (see the
+Dockerfile). `release/release-gate.py` is its gate and
+`release/registry-check.py` its registry precondition. On the builder, from
+a context extracted with `git archive` of the pushed commit:
+
+    docker build --platform linux/amd64 --no-cache -t repo.cylo.net/teamspeak3:3.13.7-3 . \
+      && ./release/release-gate.py repo.cylo.net/teamspeak3:3.13.7-3 \
+      && docker push repo.cylo.net/teamspeak3:3.13.7-3
+
+The rest of this file, `build-on-builder.sh`, `image.env` and
+`verify-image.sh` describe the 3.13.7-2 PHP release.
+
+## Releasing teamspeak3 3.13.7-2
 
 The image is the deployed teamspeak3:latest digest with Debian's php8.2
 packages upgraded in place (see the Dockerfile).

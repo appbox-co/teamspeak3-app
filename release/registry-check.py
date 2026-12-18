@@ -3,9 +3,11 @@
 import subprocess
 import sys
 
-EXPECTED = 'repo.cylo.net/teamspeak3:3.13.7-3'
-# The released 3.13.7-2 image (current default) that this release builds on.
-CURRENT = 'repo.cylo.net/teamspeak3@sha256:890ddb400d21e9aa5b6d01f997194a1d9ce1e39ced865af02c7df5eed5270f92'
+EXPECTED = 'repo.cylo.net/teamspeak3:3.13.7-4'
+# The released 3.13.7-2 image that this release builds on (see the Dockerfile).
+BASE = 'repo.cylo.net/teamspeak3@sha256:890ddb400d21e9aa5b6d01f997194a1d9ce1e39ced865af02c7df5eed5270f92'
+# The released 3.13.7-3 image (current default) that customers update from.
+CURRENT = 'repo.cylo.net/teamspeak3@sha256:cef5be1685a15ebb5e4a88538446de8149b45093137dbc3b9cc4502e615aeef6'
 
 
 def require_absent(image):

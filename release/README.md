@@ -1,15 +1,19 @@
-# Releasing teamspeak3 3.13.7-3
+# Releasing teamspeak3 3.13.7-4
 
-3.13.7-3 is the released 3.13.7-2 image (`repo.cylo.net/teamspeak3@sha256:890ddb40...`)
+3.13.7-4 is the released 3.13.7-2 image (`repo.cylo.net/teamspeak3@sha256:890ddb40...`)
 plus one layer: the start script from this commit and an empty
 `SERVERADMIN_PASSWORD` in place of the old `Letmein123` default (see the
-Dockerfile). `release/release-gate.py` is its gate and
-`release/registry-check.py` its registry precondition. On the builder, from
-a context extracted with `git archive` of the pushed commit:
+Dockerfile). 3.13.7-3 was the same Dockerfile with the previous start script.
+`release/release-gate.py` is its gate and `release/registry-check.py` its
+registry precondition. On the builder, from a context extracted with
+`git archive` of the pushed commit:
 
-    docker build --platform linux/amd64 --no-cache -t repo.cylo.net/teamspeak3:3.13.7-3 . \
-      && ./release/release-gate.py repo.cylo.net/teamspeak3:3.13.7-3 \
-      && docker push repo.cylo.net/teamspeak3:3.13.7-3
+    docker build --builder default --platform linux/amd64 --no-cache -t repo.cylo.net/teamspeak3:3.13.7-4 . \
+      && ./release/release-gate.py repo.cylo.net/teamspeak3:3.13.7-4 \
+      && docker push repo.cylo.net/teamspeak3:3.13.7-4
+
+The gate pulls the 3.13.7-2 and 3.13.7-3 images by digest; remove them
+with the rest of the job's images afterwards.
 
 The rest of this file, `build-on-builder.sh`, `image.env` and
 `verify-image.sh` describe the 3.13.7-2 PHP release.
